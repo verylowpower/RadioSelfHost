@@ -1,0 +1,12 @@
+node_modules/
+tools/*.exe
+music/*
+!music/.gitkeep
+.env
+.env.*
+.agents/
+skills-lock.json
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

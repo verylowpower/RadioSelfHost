@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Radio Host Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="studio-shell">
+      <!-- Top Broadcast Console Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="brand-mark">
+            <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <circle cx="12" cy="12" r="2" />
+              <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14" />
+            </svg>
+            <span>Radio Studio</span>
+            <span class="brand-tag">CONSOLE</span>
+          </div>
+
+          <label for="stationNameInput" class="sr-only">Tên đài radio</label>
+          <input
+            id="stationNameInput"
+            class="input station-input"
+            type="text"
+            maxlength="80"
+            value="Radio Của Tôi"
+            aria-label="Tên đài radio"
+            placeholder="Tên đài radio..."
+          />
+
+          <div class="topbar-telemetry">
+            <span id="onAirBadge" class="badge" aria-live="polite">
+              <span class="dot"></span>
+              <span>OFFLINE</span>
+            </span>
+            <span id="uptimeText" class="badge mono" aria-label="Thời gian phát sóng">00:00:00</span>
+            <span id="listenerBadge" class="badge" aria-live="polite">Chưa có người nghe</span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button id="testChimeBtn" class="btn btn-sm" title="Phát nhạc hiệu ngắn để kiểm tra luồng">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+            <span>Nhạc hiệu test</span>
+          </button>
+
+          <a href="/" target="_blank" rel="noopener" class="btn btn-sm">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
+              <path d="M21 19a2 2 0 0 1-2 2h-1v-6h3v4ZM3 19a2 2 0 0 0 2 2h1v-6H3v4Z" />
+            </svg>
+            <span>Trang người nghe</span>
+          </a>
+
+          <button id="goLiveBtn" class="btn btn-primary">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8" />
+            </svg>
+            <span>BẮT ĐẦU PHÁT SÓNG</span>
+          </button>
+        </div>
+      </header>
+
+      <div id="globalNotice" class="notice notice-warn hidden" role="status" aria-live="polite"></div>
+
+      <!-- Main 2-Column Broadcast Console -->
+      <main class="studio-grid">
+        <!-- Left Column: Music Deck & Playlist -->
+        <section class="card" aria-labelledby="musicDeckHeading">
+          <div class="card-header">
+            <div class="card-title-wrap">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                <path d="M9 18V5l12-2v13" />
+                <circle cx="6" cy="18" r="3" />
+                <circle cx="18" cy="16" r="3" />
+              </svg>
+              <h2 id="musicDeckHeading" class="card-title">Kho Nhạc &amp; Music Deck</h2>
+            </div>
+
+            <div class="row-actions">
+              <button id="reloadTracksBtn" class="btn btn-sm">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                  <path d="M21 3v6h-6" />
+                </svg>
+                <span>Làm mới</span>
+              </button>
+              <button id="uploadBtn" class="btn btn-sm btn-amber">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                <span>Thêm nhạc</span>
+              </button>
+              <input
+                id="uploadInput"
+                type="file"
+                accept=".mp3,.wav,.flac,.ogg,.m4a,.aac,.opus,.webm,audio/*"
+                multiple
+                class="hidden"
+              />
+            </div>
+          </div>
+
+          <div class="deck-now">
+            <div id="deckTitle" class="deck-track-title">Chưa chọn bài hát</div>
+            <div id="deckArtist" class="deck-track-artist">
+              Thêm file nhạc vào thư mục music/ hoặc kéo thả vào khung bên dưới
+            </div>
+
+            <div class="seek-row">
+              <span id="elapsedTime">00:00</span>
+              <input
+                id="seekSlider"
+                class="range"
+                type="range"
+                min="0"
+                max="100"
+                step="0.1"
+                value="0"
+                aria-label="Tua thời gian bài hát"
+                disabled
+              />
+              <span id="durationTime">00:00</span>
+            </div>
+
+            <div class="transport-row">
+              <div class="transport-buttons">
+                <button id="prevBtn" class="btn btn-icon" title="Bài trước" aria-label="Bài trước">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                    <path d="M19 20 9 12l10-8v16ZM5 19V5" />
+                  </svg>
+                </button>
+                <button id="playPauseBtn" class="btn btn-emerald" style="min-width: 132px;">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                    <polygon points="6 3 20 12 6 21 6 3" />
+                  </svg>
+                  <span>Phát nhạc</span>
+                </button>
+                <button id="nextBtn" class="btn btn-icon" title="Bài tiếp" aria-label="Bài tiếp">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                    <path d="m5 4 10 8-10 8V4ZM19 5v14" />
+                  </svg>
+                </button>
+              </div>
+
+              <div class="transport-buttons">
+                <button id="shuffleBtn" class="btn btn-sm" title="Phát ngẫu nhiên">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                    <path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
+                  </svg>
+                  <span>Ngẫu nhiên</span>
+                </button>
+                <button id="repeatBtn" class="btn btn-sm" title="Chế độ lặp">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                    <path d="m17 2 4 4-4 4" />
+                    <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+                    <path d="m7 22-4-4 4-4" />
+                    <path d="M21 13v1a4 4 0 0 1-4 4H3" />
+                  </svg>
+                  <span>Lặp tất cả</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="slider-row">
+              <label for="musicVolSlider" class="slider-label">Âm lượng nhạc</label>
+              <input id="musicVolSlider" class="range" type="range" min="0" max="150" value="90" />
+              <span id="musicVolVal" class="slider-val">90%</span>
+            </div>
+
+            <div class="slider-row">
+              <label class="toggle-check">
+                <input id="monitorToggle" type="checkbox" checked />
+                <span>Nghe trên loa máy này (Monitor)</span>
+              </label>
+              <input
+                id="monitorVolSlider"
+                class="range monitor-slider"
+                type="range"
+                min="0"
+                max="100"
+                value="70"
+                aria-label="Âm lượng Monitor"
+              />
+              <span id="monitorVolVal" class="slider-val">70%</span>
+            </div>
+          </div>
+
+          <div id="dropzone" class="dropzone">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <path d="M21 15v4H3v-4M17 8l-5-5-5 5M12 3v12" />
+            </svg>
+            <span>Kéo &amp; thả file MP3, WAV, FLAC, M4A, OGG vào đây để thêm vào playlist</span>
+          </div>
+
+          <div class="playlist-tools">
+            <label for="searchInput" class="sr-only">Tìm bài hát</label>
+            <input
+              id="searchInput"
+              class="input"
+              type="search"
+              placeholder="Tìm bài hát trong thư mục music/..."
+            />
+            <span id="trackCountBadge" class="badge mono">0 bài</span>
+          </div>
+
+          <div id="playlistList" class="playlist-list"></div>
+        </section>
+
+        <!-- Right Column: Master, System Audio, Host Mic -->
+        <div class="stack">
+          <!-- Master & Stream Status -->
+          <section class="card" aria-labelledby="masterHeading">
+            <div class="card-header">
+              <div class="card-title-wrap">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                  <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" />
+                </svg>
+                <h2 id="masterHeading" class="card-title">Master Output &amp; Tín hiệu phát</h2>
+              </div>
+              <span id="wsStatusBadge" class="badge" aria-live="polite">Chưa kết nối</span>
+            </div>
+
+            <div class="control-group">
+              <div class="meter-block">
+                <div class="meter-track" aria-label="Master VU meter">
+                  <div id="masterMeterFill" class="meter-fill"></div>
+                </div>
+                <div class="meter-scale" aria-hidden="true">
+                  <span>-48</span>
+                  <span>-24</span>
+                  <span>-12</span>
+                  <span>-6</span>
+                  <span>0 dB</span>
+                </div>
+              </div>
+
+              <div class="slider-row" style="margin-top: 0;">
+                <label for="masterVolSlider" class="slider-label">Âm lượng tổng (Master)</label>
+                <input id="masterVolSlider" class="range" type="range" min="0" max="150" value="100" />
+                <span id="masterVolVal" class="slider-val">100%</span>
+              </div>
+
+              <div id="streamStatsText" class="notice" aria-live="polite">
+                Nhấn <strong>BẮT ĐẦU PHÁT SÓNG</strong> để mở luồng MP3 192kbps trực tiếp tại <code>/stream</code>.
+              </div>
+            </div>
+          </section>
+
+          <!-- System / Tab Audio Capture -->
+          <section class="card" aria-labelledby="sysAudioHeading">
+            <div class="card-header">
+              <div class="card-title-wrap">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                  <rect x="2" y="3" width="20" height="14" />
+                  <path d="M8 21h8M12 17v4" />
+                </svg>
+                <h2 id="sysAudioHeading" class="card-title">Âm thanh máy tính / Spotify / Apple Music</h2>
+              </div>
+              <span id="sysStatusBadge" class="badge" aria-live="polite">Đang tắt</span>
+            </div>
+
+            <div class="control-group">
+              <div class="row-actions">
+                <button id="winSysCaptureBtn" class="btn btn-amber" style="flex: 1;">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" />
+                  </svg>
+                  <span>Thu âm thanh Windows (1 chạm)</span>
+                </button>
+                <button id="sysCaptureBtn" class="btn" title="Thu riêng 1 tab trình duyệt trên Chrome hoặc Edge">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z" />
+                  </svg>
+                  <span>Chia sẻ 1 Tab</span>
+                </button>
+              </div>
+
+              <div class="slider-row" style="margin-top: 0;">
+                <label for="sysVolSlider" class="slider-label">Âm lượng nguồn ngoài</label>
+                <input id="sysVolSlider" class="range" type="range" min="0" max="150" value="100" />
+                <span id="sysVolVal" class="slider-val">100%</span>
+              </div>
+
+              <div class="smtc-panel">
+                <label class="toggle-check">
+                  <input id="autoMediaToggle" type="checkbox" checked />
+                  <span>Tự động lấy tên bài &amp; ca sĩ từ Spotify / Apple Music (Windows)</span>
+                </label>
+                <div id="detectedMediaBox" class="smtc-readout" aria-live="polite">
+                  <span id="detectedMediaApp" class="badge">Đang dò...</span>
+                  <span id="detectedMediaText" class="smtc-track-text">
+                    Chưa phát hiện nhạc đang chạy trên Windows
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <label for="sysLabelInput" class="section-label">
+                  Hoặc nhập tên bài thủ công (khi tắt tự động)
+                </label>
+                <div class="inline-input-row">
+                  <input
+                    id="sysLabelInput"
+                    class="input"
+                    type="text"
+                    maxlength="120"
+                    placeholder="VD: Chill Lofi Mix (Spotify / Apple Music)"
+                  />
+                  <button id="sysLabelApplyBtn" class="btn btn-sm">Cập nhật</button>
+                </div>
+              </div>
+
+              <div id="sysNotice" class="notice" aria-live="polite">
+                Bấm <strong>Thu âm thanh Windows (1 chạm)</strong> để phát thẳng nhạc từ app Spotify, Apple Music hoặc trình duyệt lên sóng.
+              </div>
+            </div>
+          </section>
+
+          <!-- Host Microphone & Auto-Ducking -->
+          <section class="card" aria-labelledby="hostMicHeading">
+            <div class="card-header">
+              <div class="card-title-wrap">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8" />
+                </svg>
+                <h2 id="hostMicHeading" class="card-title">Host Micro &amp; Talk-Over</h2>
+              </div>
+              <span id="micStatusBadge" class="badge" aria-live="polite">Mic tắt</span>
+            </div>
+
+            <div class="control-group">
+              <div>
+                <label for="micDeviceSelect" class="section-label">Thiết bị Micro</label>
+                <select id="micDeviceSelect" class="select">
+                  <option value="">Mặc định của hệ thống</option>
+                </select>
+              </div>
+
+              <div class="row-actions">
+                <button id="micToggleBtn" class="btn" style="flex: 1;">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3" />
+                  </svg>
+                  <span>Bật / Tắt Mic (Alt+M)</span>
+                </button>
+                <button id="pttBtn" class="btn btn-amber" style="flex: 1;">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  <span>Giữ để nói (Push-to-Talk)</span>
+                </button>
+              </div>
+
+              <div class="meter-track" aria-label="Mic level meter">
+                <div id="micMeterFill" class="meter-fill"></div>
+              </div>
+
+              <div class="slider-row" style="margin-top: 0;">
+                <label for="micVolSlider" class="slider-label">Âm lượng Mic</label>
+                <input id="micVolSlider" class="range" type="range" min="0" max="200" value="115" />
+                <span id="micVolVal" class="slider-val">115%</span>
+              </div>
+
+              <div class="slider-row" style="margin-top: 0;">
+                <label class="toggle-check">
+                  <input id="duckToggle" type="checkbox" checked />
+                  <span>Tự động nhỏ nhạc khi nói (Auto-Duck)</span>
+                </label>
+                <span id="duckLevelVal" class="slider-val">20%</span>
+              </div>
+
+              <div class="slider-row" style="margin-top: 0;">
+                <label for="duckLevelSlider" class="slider-label">Mức nhạc nền khi nói</label>
+                <input id="duckLevelSlider" class="range" type="range" min="5" max="80" value="20" />
+                <span class="slider-val" style="font-size: 11px;">nhỏ dần</span>
+              </div>
+
+              <label class="toggle-check">
+                <input id="micMonitorToggle" type="checkbox" />
+                <span>Nghe thử giọng Mic qua tai nghe (cẩn thận hú nếu dùng loa ngoài)</span>
+              </label>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <audio id="musicAudio" crossorigin="anonymous" preload="auto"></audio>
+    <script type="module" src="/studio.js"></script>
+  </body>
+</html>
