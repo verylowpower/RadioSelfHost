@@ -1,78 +1,113 @@
-# 📻 Personal Internet Radio (`RadioHost`)
+# RadioSelfHost
 
-Hệ thống phát thanh Internet cá nhân chạy trực tiếp trên máy tính Windows của bạn, thiết kế cho **1 Host** điều khiển và **1 người nghe từ xa** mở trực tiếp bằng trình duyệt web (trên điện thoại iOS/Android hoặc máy tính, không cần cài app).
-
----
-
-## ✨ Tính năng chính (Core)
-
-1. **Host Studio (`http://localhost:3000/studio`) — Trộn âm trực tiếp trên trình duyệt**
-   - **Kho nhạc & Music Deck**: Đọc nhạc trực tiếp từ thư mục `f:\RadioHost\music\` (`.mp3`, `.wav`, `.flac`, `.ogg`, `.m4a`, `.aac`, `.opus`, `.webm`) hoặc kéo thả file để upload. Hỗ trợ Play/Pause, Next/Prev, tua bài, Ngẫu nhiên, Lặp bài, và bật/tắt **Monitor** để nghe trên loa máy mình.
-   - **Phát toàn bộ âm thanh máy tính / Spotify / Apple Music**:
-     - Nút **Thu âm thanh Windows (1 chạm)** dùng WASAPI Loopback thu trực tiếp âm thanh từ ứng dụng **Spotify**, **Apple Music**, YouTube... trên Windows (chạy được trên mọi trình duyệt kể cả Firefox, Chrome, Edge, không cần tick hộp thoại Share Audio hay cài driver ảo).
-     - **Tự động đồng bộ tên bài & ca sĩ (Windows SMTC)**: tự động lấy tên bài, ca sĩ đang phát trên Spotify / Apple Music / trình duyệt để hiển thị cho người nghe và màn hình khóa điện thoại.
-     - Vẫn hỗ trợ tùy chọn **Chia sẻ 1 Tab** trên Chrome/Edge nếu chỉ muốn thu riêng 1 tab trình duyệt.
-   - **Host Micro & Talk-Over (Auto-Ducking)**:
-     - Nút bật/tắt Mic (`Alt + M`) và nút **Giữ để nói** (Push-to-Talk, hoặc giữ phím `` ` ``).
-     - **Auto-Duck**: Tự động hạ nhỏ nhạc nền/âm thanh máy tính một cách mượt mà khi bạn nói và tăng lại khi bạn ngừng nói.
-     - Có bộ lọc high-pass + nén giọng (compressor) cho giọng nói rõ hơn.
-
-2. **Luồng phát MP3 trực tiếp (`/stream`) + Trang người nghe (`/`)**
-   - Âm thanh trộn từ Web Audio API (`AudioWorklet`) được gửi về server Node.js local và mã hóa bằng `ffmpeg` sang chuẩn **MP3 192kbps**.
-   - Trang người nghe dùng thẻ `<audio>` thuần, hỗ trợ phát nền / khóa màn hình trên cả **iPhone Safari**, **Android Chrome** và máy tính, hiển thị tên bài hát đang phát, trạng thái khi Host đang nói (`🎙️ Host đang nói trực tiếp...`) và nút `↻ Live` để bắt kịp trực tiếp.
-
-3. **Bảo mật Host**
-   - Trang điều khiển `/studio`, API `/api/host/*` và WebSocket `/ws/host` **chỉ chấp nhận kết nối trực tiếp từ `localhost`** (chặn mọi request đi qua Tailscale IP, Tailscale Serve/Funnel hay proxy). Người nghe từ xa chỉ vào được trang nghe nhạc `/` và luồng `/stream`.
-   - Tuỳ chọn đặt mã PIN cho người nghe bằng biến môi trường `LISTENER_PIN`.
+A self-hosted personal Internet Radio station running on Windows, built for **1 Host** to broadcast live music and voice to **1 remote listener** directly in any web browser (iOS Safari, Android Chrome, or desktop — no listener app required).
 
 ---
 
-## 🚀 Cách sử dụng
+## Key Features
 
-### Bước 1: Thêm nhạc (tuỳ chọn)
-Copy các file nhạc (`.mp3`, `.wav`, `.flac`, `.m4a`...) vào thư mục:
+1. **Host Studio (`http://localhost:3000/studio`) — Browser Broadcast Console**
+   - **Local Music Deck & Playlist**: Reads audio files from `music/` (`.mp3`, `.wav`, `.flac`, `.ogg`, `.m4a`, `.aac`, `.opus`, `.webm`) with drag-and-drop upload, seek scrubbing, shuffle, repeat modes, and a local speaker **Monitor** toggle.
+   - **System Audio / Spotify / Apple Music Capture (No Virtual Audio Drivers)**:
+     - **1-Click Windows Audio Capture (WASAPI Loopback)**: Captures Windows audio output directly (`tools/WasapiLoopback.cs`) from **Spotify**, **Apple Music**, browsers, or any desktop app across Firefox, Chrome, and Edge without needing browser "Share audio" dialogs or VB-Cable.
+     - **Automatic Now-Playing Sync (Windows SMTC)**: Reads the active Windows media session in real time and automatically pushes track title, artist, album, and app name to the listener player and mobile lock screen.
+     - **Single-Tab Capture**: Optional Chrome/Edge tab audio capture via `getDisplayMedia`.
+   - **Host Microphone & Auto-Ducking**:
+     - Latch toggle (`Alt + M`) and Push-to-Talk (hold button or `` ` `` key).
+     - **Auto-Ducking**: Smoothly lowers background music and Windows audio while the Host speaks and restores volume automatically afterward.
+     - Built-in 80Hz high-pass filter and voice compressor for clean speech.
+
+2. **Continuous MP3 Stream (`/stream`) & Listener Web Player (`/`)**
+   - Combines browser `AudioWorklet` PCM and native Windows WASAPI PCM on a **20ms monotonic Master Clock Pacer** with jitter buffering (`src/streamHub.js`), encoding continuously via `ffmpeg-static` to **192kbps MP3**.
+   - Mobile-first listener interface using a pure `<audio>` element for full iOS/Android background and lock-screen playback, Media Session metadata, live equalizer visualizer, and a **Live** resync button.
+
+3. **Host Security**
+   - `/studio`, `/api/host/*`, and `/ws/host` are strictly restricted to direct `localhost` connections (rejecting Tailscale IPs, `tailscale serve`/`funnel`, and reverse proxy headers).
+   - Optional listener access PIN via `LISTENER_PIN`.
+
+---
+
+## Architecture
+
 ```text
-f:\RadioHost\music\
+[Music Deck + Host Mic (Browser)] ──► ws://localhost:3000/ws/host ──┐
+                                                                    ├──► Node.js (20ms Clock + Jitter Buffer) ──► FFmpeg (MP3 192k) ──► GET /stream
+[Spotify / Apple Music / Windows] ──► WasapiLoopback.exe ───────────┘
 ```
-Hoặc kéo thả trực tiếp vào khung danh sách nhạc trong giao diện Host Studio.
 
-### Bước 2: Chạy máy chủ Radio
-Mở PowerShell tại `f:\RadioHost` và chạy:
+---
+
+## Requirements
+
+- **Windows 10 / 11** (x64, includes .NET Framework `csc.exe` used to build `WasapiLoopback.exe` automatically on first run)
+- **Node.js 18+**
+- **Tailscale** (optional, for remote listening over the Internet)
+
+---
+
+## Quick Start
+
+### 1. Add Music (Optional)
+Copy `.mp3`, `.wav`, `.flac`, `.m4a`, `.ogg`, or `.opus` files into `music/`, or drag and drop them directly into the Host Studio playlist.
+
+### 2. Start the Radio Server
+Open PowerShell in the project folder and run:
 ```powershell
 .\start-radio.ps1
 ```
-Script sẽ tự khởi động server và mở trình duyệt (Chrome/Edge) tại **`http://localhost:3000/studio`**.
+This installs dependencies on first run if needed, starts the server on port `3000`, and opens **`http://localhost:3000/studio`**.
 
-> **Nếu muốn đặt mã PIN cho người nghe** (ví dụ `1234`), chạy trong PowerShell trước khi mở server:
+> **Optional Listener PIN** (recommended when exposing publicly):
 > ```powershell
 > $env:LISTENER_PIN="1234"; .\start-radio.ps1
 > ```
+> You can also customize `PORT` and `STATION_NAME` via environment variables.
 
-### Bước 3: Cấu hình & Mở link cho người nghe qua Tailscale
-1. **Cài Tailscale trên máy tính Host** (nếu chưa có):
+---
+
+## Remote Access via Tailscale
+
+1. **Install Tailscale on the Host PC** (if not installed):
    ```powershell
    winget install --id Tailscale.Tailscale
    ```
-   Sau đó mở Tailscale ở khay hệ thống và đăng nhập.
+   Open Tailscale from the system tray and sign in.
 
-2. **Chọn 1 trong 2 cách cho người nghe kết nối:**
-   - **Cách A — Riêng tư 1-1 qua mạng Tailscale (Khuyên dùng)**:
-     - Người nghe cài app **Tailscale** trên điện thoại (iOS/Android) hoặc máy tính và đăng nhập.
-     - Vào `https://login.tailscale.com/admin/machines` → chọn máy tính Host → bấm **Share...** và chia sẻ cho tài khoản của người nghe (hoặc đăng nhập cùng 1 tài khoản Tailscale trên cả 2 thiết bị).
-     - Chạy `.\start-tailscale.ps1` (hoặc nhìn dòng **Người nghe qua Tailscale** lúc khởi động server) để lấy link `http://100.x.x.x:3000/` gửi cho người nghe.
-     - Nếu muốn dùng HTTPS riêng tư (`https://<ten-may>.ts.net/`): bật **MagicDNS + HTTPS Certificates** trong Tailscale Admin rồi chạy `.\start-tailscale.ps1 -Serve`.
-     - *(Nếu không vào được IP `100.x.x.x:3000` do Windows Firewall, mở PowerShell Admin chạy: `New-NetFirewallRule -DisplayName "RadioHost 3000" -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow`).*
-   - **Cách B — Người nghe mở thẳng link web công khai (không cần cài app Tailscale)**:
-     - Bật **Funnel** trong Tailscale Admin (Access Controls) và đặt mã PIN bảo vệ:
+2. **Choose how the listener connects:**
+   - **Option A — Private 1-on-1 over Tailnet (Recommended)**:
+     - The listener installs the **Tailscale** app on their phone or PC and signs in.
+     - In [Tailscale Admin → Machines](https://login.tailscale.com/admin/machines), click **Share...** on your Host PC to share it with the listener's Tailscale account (or sign in with the same account).
+     - Run `.\start-tailscale.ps1` (or check the startup console output) to get the `http://100.x.x.x:3000/` URL.
+     - For private HTTPS (`https://<machine>.ts.net/`), enable **MagicDNS + HTTPS Certificates** in Tailscale Admin and run:
+       ```powershell
+       .\start-tailscale.ps1 -Serve
+       ```
+     - *(If direct IP access on port `3000` is blocked by Windows Firewall, run in an Administrator PowerShell:)*
+       ```powershell
+       New-NetFirewallRule -DisplayName "RadioHost 3000" -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow
+       ```
+   - **Option B — Public Web Link (No Tailscale app needed for listener)**:
+     - Enable **Funnel** in Tailscale Admin and start the server with a PIN:
        ```powershell
        $env:LISTENER_PIN="1234"; .\start-radio.ps1
        ```
-     - Chạy `.\start-tailscale.ps1 -Funnel` để lấy link `https://<ten-may>.ts.net/` gửi cho người nghe.
+     - Run:
+       ```powershell
+       .\start-tailscale.ps1 -Funnel
+       ```
+     - Share the generated `https://<machine>.ts.net/` URL and PIN with your listener.
+     - To stop Serve/Funnel exposure when finished:
+       ```powershell
+       .\start-tailscale.ps1 -Stop
+       ```
 
-*(Nếu cả hai chỉ nghe chung mạng Wi-Fi ở nhà, không cần Tailscale — người nghe chỉ cần mở `http://<IP-LAN-máy-bạn>:3000/`).*
+*(If both Host and listener are on the same local Wi-Fi network, no Tailscale setup is needed — open `http://<LAN-IP>:3000/` directly.)*
 
-### Bước 4: Lên sóng (ON AIR)
-1. Trong Host Studio (`http://localhost:3000/studio`), nhấn **BẮT ĐẦU PHÁT SÓNG**.
-2. Chọn phát nhạc từ playlist hoặc bấm **Thu âm thanh Windows (1 chạm)** để phát trực tiếp nhạc từ Spotify / Apple Music / trình duyệt lên sóng.
-3. Nhấn **Bật / Tắt Mic** hoặc giữ **Giữ để nói** để giao lưu cùng nhạc nền.
-4. Người nghe ở trang web chỉ cần nhấn **Nghe Radio**.
+---
+
+## Going Live
+
+1. Open **`http://localhost:3000/studio`** and click **BẮT ĐẦU PHÁT SÓNG** (Go Live).
+2. Play tracks from the local Music Deck, or click **Thu âm thanh Windows (1 chạm)** and play music in **Spotify**, **Apple Music**, or a browser.
+3. Use **Bật / Tắt Mic** (`Alt + M`) or hold **Giữ để nói** to talk over the music with automatic ducking.
+4. On the listener page, click **Nghe Radio**.
